@@ -79,7 +79,7 @@ if ask_for_confirmation "Do you want to set up SSL certificates for your domains
   sudo certbot --nginx
 
   # Ubuntu's certbot package renews certificates with its own systemd timer, so
-  # no cron job is needed (an earlier version replaced the whole crontab here).
+  # no cron job is needed.
   echo "Certificates renew automatically. Check the timer with: systemctl list-timers 'certbot*'"
 fi
 

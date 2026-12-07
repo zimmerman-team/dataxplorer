@@ -10,8 +10,8 @@ if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
   echo "- Sets up the Kaggle and HDX keys"
   echo "- Installs NGINX with SSL"
   echo "- Sets up nightly database snapshots and the federated sources index"
-  echo "Monitoring isn't set up here: it runs on its own server."
   echo "- Loads the public sample data"
+  echo "Monitoring isn't set up here: it runs on its own server."
   echo ""
   echo "Usage: bash $0"
   exit 0

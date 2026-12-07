@@ -49,7 +49,7 @@ services:
 
   redis:
     # Stateful: only ever raise this. Redis can't load data written by a newer
-    # version. 8.0's support ends 1 Dec 2026.
+    # version.
     image: redis:8.2
     command: ["sh", "-c", "exec redis-server --save 20 1 --loglevel debug --requirepass \"$$REDIS_PASSWORD\""]
     environment:
@@ -67,10 +67,9 @@ services:
 
   # The server and backend run as uid 1000 (the server image's node user, the
   # backend image's app user) and share the staging and parsed data volumes.
-  # Volumes made while they ran as root belong to root, and so do files copied
-  # in by root, such as a data import. This hands every volume they write to
-  # uid 1000, then exits; both wait for it. Images still running as root don't
-  # mind, so this can go out before them.
+  # Anything an image running as root writes into them belongs to root, and so
+  # do files copied in by root, such as a data import. This hands every volume
+  # they write to uid 1000, then exits; both wait for it.
   app-volumes:
     image: alpine:3.23
     command: ["chown", "-R", "1000:1000", "/volumes"]
@@ -115,8 +114,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
-      # The current image rebuilds and runs migrations when it starts.
-      start_period: 180s
+      # The server runs its database migrations before it listens.
+      start_period: 90s
     logging: *logging
 
   backend:
@@ -125,9 +124,9 @@ services:
     environment:
       MONGO_HOST: mongo
       DATA_EXPLORER_SSR: /app/
-      # Kaggle and HDX look for their key files in the home folder. This is the
-      # image's app user's home; it also sends backend images that still run as
-      # root (whose home is /root) to the same files.
+      # Kaggle and HDX read their key files from $HOME. The image's app user
+      # already has /home/app; setting it makes an image that runs as root
+      # (home /root) look there too.
       HOME: /home/app
     ports:
       - "127.0.0.1:${BACKEND_PORT:-4004}:4004"
@@ -234,7 +233,7 @@ services:
     ports:
       - "127.0.0.1:${CMS_PORT:-1337}:1337"
     volumes:
-      # Uploads live in a volume, not in a checkout on the server.
+      # Uploaded media, kept across image updates.
       - cms_uploads:/opt/app/public/uploads
     depends_on:
       cms-db:
@@ -267,7 +266,8 @@ services:
 volumes:
   mongo_data:
   redis_data:
-  # Shared by server, backend and ai-api; these were bind mounts on dx.backend/ in the old checkout.
+  # The app services' data and logs. The server and ai-api also mount the
+  # backend's staging and parsed data folders.
   staging_files:
   parsed_data_files:
   sample_data_files:

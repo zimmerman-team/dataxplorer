@@ -2,7 +2,7 @@
 
 The infra repo only pins images; each app repo builds its own. This page lists what every app repo has, and what's still to do.
 
-**Status:** the changes below are on a `chore/standardisation` branch in each app repo, cut from the branch staging follows (develop for client and server, main for the rest). Nothing is committed yet. rawgraphs-charts is unchanged.
+**Status:** the changes below are on a `chore/standardisation` branch in each app repo, cut from the branch staging follows (develop for client and server, main for the rest), each with an open pull request into that branch: [client #414](https://github.com/zimmerman-team/dataxplorer.client/pull/414), [server #102](https://github.com/zimmerman-team/dataxplorer.server/pull/102), [backend #29](https://github.com/zimmerman-team/dx.backend/pull/29), [AI API #1](https://github.com/zimmerman-team/general-ai-api/pull/1) and [CMS #2](https://github.com/zimmerman-team/cms.dataxplorer/pull/2). rawgraphs-charts is unchanged.
 
 ## What every app repo has
 
