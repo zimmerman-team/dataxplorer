@@ -79,7 +79,7 @@ In Docker the CMS runs in production mode, so its content-type builder is off. T
 | Redis | `brew install redis` | `sudo apt install redis-server` |
 | Mongo tools, for `make seed-db` and backups | `brew install mongosh mongodb/brew/mongodb-database-tools` | `sudo apt install mongodb-mongosh mongodb-database-tools` (MongoDB's apt repository) |
 
-Each repo's `.nvmrc` says which Node it needs (server and client 22, CMS 18) and `make dev-native` switches for you. uv downloads Python 3.11 itself if you don't have it. If MongoDB and Redis already run (as Linux system services usually do after `apt install`), they're used; otherwise `make dev-native` starts them, with their data in `.native/`.
+Each repo's `.nvmrc` says which Node it needs (Node 22.23 for the client, server and CMS) and `make dev-native` switches for you. uv downloads Python 3.11 itself if you don't have it. If MongoDB and Redis already run (as Linux system services usually do after `apt install`), they're used; otherwise `make dev-native` starts them, with their data in `.native/`.
 
 ```bash
 make setup-native

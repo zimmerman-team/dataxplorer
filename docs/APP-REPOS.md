@@ -10,7 +10,7 @@ The infra repo only pins images; each app repo builds its own. This page lists w
 |---|---|
 | `Makefile` | The standard commands: `make setup` (dependencies and `.env`), `make dev` (run it on this machine), `make build` (the Docker image, as CI builds it), plus `logs`, `migrate`, `charts`, `lint` where they apply |
 | `.env.example` | Every setting, with values that work on this machine when the repos sit side by side (infra.dx's README shows the layout). In Docker, infra.dx sets them instead |
-| `.nvmrc` or `.python-version` | The Node or Python version (server and client: Node 22, CMS: Node 18, backend: Python 3.11; the AI API ignores `.python-version`, so its Makefile pins 3.11) |
+| `.nvmrc` or `.python-version` | The Node or Python version (client, server and CMS: Node 22.23, backend: Python 3.11; the AI API ignores `.python-version`, so its Makefile pins 3.11) |
 | `Dockerfile`, `.dockerignore` | The production image. No secrets go into it: `.env`, key files and local data are ignored |
 | `.github/workflows/image.yaml` | On every push: build the image, tag it with the commit SHA, push it to `ghcr.io/zimmerman-team/dx-<service>`, and tell infra.dx (`update-tag`), which deploys it wherever that branch is followed |
 
@@ -83,7 +83,7 @@ Note: dx.server calls it on port 5000, which macOS's AirPlay Receiver can hold.
 ### cms.dataxplorer (CMS-DX)
 
 Done:
-- Makefile (`make dev` runs Strapi on SQLite, nothing to install), `.env.example`, image workflow. Its Dockerfile is unchanged.
+- Makefile (`make dev` runs Strapi on SQLite, nothing to install), `.env.example`, image workflow. Both Dockerfiles (Node 22.23, Strapi 5.51) use the libvips that sharp ships: Alpine 3.23's own is new enough that sharp tries to compile against it, and fails.
 
 The old CMS (its own compose and Postgres, outside infra.dx) was retired with the old staging server in November 2026. On the new server it runs through the `cms` profile in one environment, and the other environment points `VITE_CMS_API` at it (README, "Several environments on one server").
 
