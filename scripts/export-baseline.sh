@@ -1,7 +1,7 @@
 #!/bin/bash
 # Development only: export the public (baseline) charts, stories and datasets from
-# your local DX into prepopulate-data/, for make seed to load elsewhere.
-# Run it through make: make script name=export-baseline
+# your local DX into prepopulate-data/, for make seed-db to load elsewhere.
+# Run it through make: make run-script name=export-baseline
 # Needs jq.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -9,7 +9,7 @@ compose.override.yaml
 # Local key files (kaggle.json, hdx_configuration.yaml, ...)
 /secrets/
 
-# MongoDB and Redis data when make native starts them
+# MongoDB and Redis data when make dev-native starts them
 /.native/
 
 .DS_Store

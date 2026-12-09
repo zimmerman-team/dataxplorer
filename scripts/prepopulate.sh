@@ -1,6 +1,6 @@
 #!/bin/bash
 # Load the public sample data in prepopulate-data/ into ENV's database and data
-# volumes. Run it through make: make seed [ENV=development]
+# volumes. Run it through make: make seed-db [ENV=development]
 # Set AUTH_ID to skip the prompt for the user that owns the public data.
 set -euo pipefail
 cd "$(dirname "$0")/.."

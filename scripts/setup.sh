@@ -107,4 +107,4 @@ else
 fi
 
 echo ""
-echo "Setup script is done. Fill in the env files in $env_dir, then deploy with: make up ENV=<env> ENV_DIR=$env_dir"
+echo "Setup script is done. Fill in the env files in $env_dir, then deploy with: make start ENV=<env> ENV_DIR=$env_dir"

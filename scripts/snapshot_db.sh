@@ -1,6 +1,6 @@
 #!/bin/bash
 # Dump ENV's database to snapshots/<env>-<timestamp>.archive.gz with mongodump.
-# Run it through make: make backup ENV=production
+# Run it through make: make backup-db ENV=production
 # Set BACKUP_DIR to write somewhere other than snapshots/.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: bash scripts/setup/setup_db_snapshots.sh [ENV_DIR]  (default /opt/dx)
-# Adds a nightly `make backup` cron job for the environments you choose.
+# Adds a nightly `make backup-db` cron job for the environments you choose.
 
 print_status() {
     echo "
@@ -37,7 +37,7 @@ We will ask you if you want to set up a nightly snapshot for each environment."
 
 add_crontab() {
   local environment="$1"
-  (crontab -l 2>/dev/null; echo "0 0 * * * cd $repo_dir && make backup ENV=$environment ENV_DIR=$env_dir >> /var/log/dx-backup-$environment.log 2>&1") | crontab -
+  (crontab -l 2>/dev/null; echo "0 0 * * * cd $repo_dir && make backup-db ENV=$environment ENV_DIR=$env_dir >> /var/log/dx-backup-$environment.log 2>&1") | crontab -
 }
 
 for environment in test staging production; do

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: bash scripts/setup/install_base_data.sh [ENV_DIR]  (default /opt/dx)
-# Loads the public sample data (make seed) into the environments you choose.
+# Loads the public sample data (make seed-db) into the environments you choose.
 
 print_status() {
     echo "
@@ -36,7 +36,7 @@ if you want to prepopulate data for that environment.
 Each environment's env file in $env_dir must be filled in first."
 for environment in test staging production; do
   if ask_for_confirmation "Do you want to prepopulate data for the $environment environment?"; then
-    make seed ENV="$environment" ENV_DIR="$env_dir"
+    make seed-db ENV="$environment" ENV_DIR="$env_dir"
   fi
 done
 echo "Done."

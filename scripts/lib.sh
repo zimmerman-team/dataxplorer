@@ -2,7 +2,7 @@
 # The Makefile exports ENV and DC (the docker compose command for ENV).
 
 if [ -z "${DC:-}" ] || [ -z "${ENV:-}" ]; then
-  echo "Run this through make (see make help), e.g. make seed ENV=development" >&2
+  echo "Run this through make (see make help), e.g. make seed-db ENV=development" >&2
   exit 1
 fi
 

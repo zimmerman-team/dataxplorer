@@ -1,13 +1,14 @@
 # DX infra repo. The same commands as every other repo; each target is a thin
 # wrapper over docker compose, and the logic lives in compose.yaml.
-# Run `make` or `make help` for the list.
+# Run `make` or `make help` for the list. A name says what the command does, and
+# what it acts on where the verb alone would be vague: clone-repos, backup-db.
 
 ENV ?= development
 # Every versions.<env>.env is an environment that runs on a server. Adding a
 # feature server means adding its versions file; nothing here changes.
 SERVER_ENVS := $(patsubst versions.%.env,%,$(wildcard versions.*.env))
 
-# Servers keep their env file outside the checkout: make up ENV=staging ENV_DIR=/opt/dx
+# Servers keep their env file outside the checkout: make start ENV=staging ENV_DIR=/opt/dx
 ENV_DIR ?= .
 ENV_FILE ?= $(ENV_DIR)/.env.$(ENV)
 
@@ -29,8 +30,9 @@ endif
 # volumes apart from production's on the same host.
 DC := docker compose -p dx-$(ENV) --env-file $(ENV_FILE) --env-file $(VERSIONS_FILE) $(COMPOSE_FILES)
 
-# Without Docker (make native), the data commands (seed, backup, restore,
-# script) take NATIVE=1 and use the local MongoDB and ../dx.backend instead.
+# Without Docker (make dev-native), the database commands (seed-db, backup-db,
+# restore-db, run-script) take NATIVE=1 and use the local MongoDB and
+# ../dx.backend instead.
 NATIVE ?=
 
 # compose.yaml reads ENV_FILE to hand the env file to the containers, and the
@@ -41,64 +43,67 @@ svc ?=
 only ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help checkouts dev build up down logs shell migrate seed env repos native native-setup pull ps config check config-check backup restore script import-legacy
+.PHONY: help dev build start stop logs shell migrate seed-db \
+	dev-native setup-native \
+	clone-repos check-clones env-file pull-images status show-config check-compose check-compose-env \
+	backup-db restore-db run-script import-legacy-data
 
 help: ## List the commands
 	@echo "Usage: make <command> [ENV=development|$(subst $(eval) ,|,$(SERVER_ENVS))] [svc=<service>]"
 	@echo
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-19s %s\n", $$1, $$2}'
 
 # ----------------------------------------------------------------- the standard commands
 
-dev: env checkouts ## Build every image from your checkouts and start the stack in Docker
-	@[ "$(ENV)" = development ] || { echo "make dev is for ENV=development; use make up ENV=$(ENV)" >&2; exit 1; }
+dev: env-file check-clones ## Build every image from your checkouts and start the stack in Docker
+	@[ "$(ENV)" = development ] || { echo "make dev is for ENV=development; use make start ENV=$(ENV)" >&2; exit 1; }
 	$(DC) up -d --build --remove-orphans
 	@$(DC) ps
 
-build: env checkouts ## Build the images (development: from your checkouts next to this repo)
+build: env-file check-clones ## Build the images (development: from your checkouts next to this repo)
 	$(DC) build
 
-up: env ## Pull and start the services with ENV's settings: make up ENV=staging
+start: env-file ## Pull and start the services with ENV's settings: make start ENV=staging
 	$(DC) pull --quiet --ignore-buildable
 	$(DC) up -d --remove-orphans --wait --wait-timeout 600
 
-down: env ## Stop the services (data volumes are kept)
+stop: env-file ## Stop the services (data volumes are kept)
 	$(DC) down --remove-orphans
 
-logs: env ## Follow the logs, of one service with svc=server
+logs: env-file ## Follow the logs, of one service with svc=server
 	$(DC) logs -f --tail=200 $(svc)
 
-shell: env ## Open a shell in a running container: make shell svc=server
+shell: env-file ## Open a shell in a running container: make shell svc=server
 	@[ -n "$(svc)" ] || { echo "Usage: make shell svc=<service>" >&2; exit 1; }
 	$(DC) exec $(svc) sh
 
-migrate: env ## Run the server's database migrations
+migrate: env-file ## Run the server's database migrations
 	$(DC) run --rm server node ./dist/migrate
 
-seed: env ## Load the sample data in prepopulate-data/ into the database (NATIVE=1 without Docker)
+seed-db: env-file ## Load the sample data in prepopulate-data/ into the database (NATIVE=1 without Docker)
 	bash scripts/prepopulate.sh
 
 # ---------------------------------------------------------------- without Docker
 
-native: ## Run the whole stack on this machine without Docker (only="server backend" for some)
+dev-native: ## Run the whole stack on this machine without Docker (only="server backend" for some)
 	ONLY="$(only)" bash scripts/native.sh run
 
-native-setup: ## Run make setup in every app repo, for make native
+setup-native: ## Run make setup in every app repo, for make dev-native
 	ONLY="$(only)" bash scripts/native.sh setup
 
 # ----------------------------------------------------------------------------- more
 
-repos: ## Clone the app repos next to this one, on the branches ENV follows (development: staging's)
+clone-repos: ## Clone the app repos next to this one, on the branches ENV follows (development: staging's)
 	bash scripts/clone-repos.sh "$(VERSIONS_FILE)"
 
-checkouts:
+check-clones:
 	@if [ "$(ENV)" = development ]; then \
 	  for d in dx.client dx.server dx.backend general-ai-api; do \
-	    [ -d "../$$d" ] || { echo "../$$d is missing. Clone the app repos next to this one first: make repos" >&2; exit 1; }; \
+	    [ -d "../$$d" ] || { echo "../$$d is missing. Clone the app repos next to this one first: make clone-repos" >&2; exit 1; }; \
 	  done; \
 	fi
 
-env: ## Check ENV's env file exists (development: create it from .env.example)
+env-file: ## Check ENV's env file exists (development: create it from .env.example)
 	@if [ -n "$(NATIVE)" ]; then \
 	  exit 0; \
 	elif [ ! -f "$(ENV_FILE)" ]; then \
@@ -113,34 +118,34 @@ env: ## Check ENV's env file exists (development: create it from .env.example)
 	  [ -s secrets/backend/hdx_configuration.yaml ] || echo 'hdx_key: ""' > secrets/backend/hdx_configuration.yaml; \
 	fi
 
-pull: env ## Pull ENV's images
+pull-images: env-file ## Pull ENV's images
 	$(DC) pull --ignore-buildable
 
-ps: env ## List ENV's containers and their health
+status: env-file ## List ENV's containers and their health
 	$(DC) ps
 
-config: env ## Print the full compose config ENV runs
+show-config: env-file ## Print the full compose config ENV runs
 	$(DC) config
 
-check: ## Check the compose files render for every environment, with .env.example
+check-compose: ## Check the compose files render for every environment, with .env.example
 	@for env in development $(SERVER_ENVS); do \
-	  COMPOSE_PROFILES=cms $(MAKE) --no-print-directory config-check ENV=$$env ENV_FILE=.env.example || exit 1; \
+	  COMPOSE_PROFILES=cms $(MAKE) --no-print-directory check-compose-env ENV=$$env ENV_FILE=.env.example || exit 1; \
 	done
-	@COMPOSE_PROFILES=cms $(MAKE) --no-print-directory config-check ENV=development ENV_FILE=.env.example \
+	@COMPOSE_PROFILES=cms $(MAKE) --no-print-directory check-compose-env ENV=development ENV_FILE=.env.example \
 	  COMPOSE_FILES="-f compose.yaml -f compose.dev.yaml -f compose.override.example.yaml"
 
-config-check:
+check-compose-env:
 	@$(DC) config --quiet && echo "ok  $(ENV): $(COMPOSE_FILES) $(VERSIONS_FILE)"
 
-backup: env ## Dump ENV's database into snapshots/ (mongodump; NATIVE=1 without Docker)
+backup-db: env-file ## Dump ENV's database into snapshots/ (mongodump; NATIVE=1 without Docker)
 	bash scripts/snapshot_db.sh
 
-restore: env ## Restore a dump into ENV's database: make restore snapshot=<name in snapshots/>
+restore-db: env-file ## Restore a dump into ENV's database: make restore-db snapshot=<name in snapshots/>
 	bash scripts/snapshot_db_restore.sh "$(snapshot)"
 
-script: env ## Run a maintenance script from scripts/ against ENV: make script name=patchCharts
-	@[ -n "$(name)" ] && [ -f "scripts/$(name).sh" ] || { echo "Usage: make script name=<file in scripts/, without .sh>" >&2; exit 1; }
+run-script: env-file ## Run a maintenance script from scripts/ against ENV: make run-script name=patchCharts
+	@[ -n "$(name)" ] && [ -f "scripts/$(name).sh" ] || { echo "Usage: make run-script name=<file in scripts/, without .sh>" >&2; exit 1; }
 	bash "scripts/$(name).sh"
 
-import-legacy: env ## One-off: copy data from the old submodule checkout: make import-legacy ENV=production OLD_DIR=/root/DX
+import-legacy-data: env-file ## One-off: copy data from the old submodule checkout: make import-legacy-data ENV=production OLD_DIR=/root/DX
 	bash scripts/import-legacy-data.sh "$(OLD_DIR)" "$(OLD_PROJECT)"

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Clone the app repos in repos.txt next to this repo, each on the branch the
 # versions file says its service follows. Repos already there are left alone.
-# Run it through make: make repos [ENV=test]
+# Run it through make: make clone-repos [ENV=test]
 # Set REPOS_DIR to clone somewhere other than this repo's parent folder.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-versions="${1:?Run this through make: make repos}"
+versions="${1:?Run this through make: make clone-repos}"
 repos_dir="${REPOS_DIR:-..}"
 
 grep -vE '^\s*(#|$)' repos.txt | while read -r name repo folder default_branch; do

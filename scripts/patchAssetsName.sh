@@ -1,6 +1,6 @@
 #!/bin/bash
 # Set nameLower (the trimmed, lower-case name) on charts, datasets and reports.
-# Run it through make: make script name=patchAssetsName ENV=staging
+# Run it through make: make run-script name=patchAssetsName ENV=staging
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh

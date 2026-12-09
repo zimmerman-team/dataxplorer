@@ -1,6 +1,6 @@
 #!/bin/bash
 # Restore a dump from snapshots/ into ENV's database, replacing the collections in it.
-# Run it through make: make restore ENV=staging snapshot=production-20261113120000.archive.gz
+# Run it through make: make restore-db ENV=staging snapshot=production-20261113120000.archive.gz
 # Folders from the old snapshot script (snapshots/<timestamp>/) work too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 name="${1:-}"
 dir="${BACKUP_DIR:-snapshots}"
 if [ -z "$name" ] || [ ! -e "$dir/$name" ]; then
-  echo "Usage: make restore ENV=<env> snapshot=<name>. Snapshots in $dir/:" >&2
+  echo "Usage: make restore-db ENV=<env> snapshot=<name>. Snapshots in $dir/:" >&2
   ls -1t "$dir" >&2 || true
   exit 1
 fi

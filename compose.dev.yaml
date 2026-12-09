@@ -1,5 +1,5 @@
 # Development only: `make dev` adds this file, so every app image is built from
-# your checkouts next to this repo (`make repos` clones them) instead of pulled
+# your checkouts next to this repo (`make clone-repos` clones them) instead of pulled
 # from a registry. No GitHub token needed. Servers never use this file.
 
 services:

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rename the Report collection to Story.
-# Run it through make: make script name=renameCollection ENV=staging
+# Run it through make: make run-script name=renameCollection ENV=staging
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh

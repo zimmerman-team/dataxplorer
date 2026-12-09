@@ -1,6 +1,6 @@
 #!/bin/bash
 # Delete every chart, dataset and story in ENV's database.
-# Run it through make: make script name=deleteAssets ENV=development
+# Run it through make: make run-script name=deleteAssets ENV=development
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh

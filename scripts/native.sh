@@ -1,11 +1,11 @@
 #!/bin/bash
 # Run the DX stack on this machine without Docker. Each app repo next to this
-# one (make repos) runs its own `make dev`; output is labelled per service and
-# Ctrl-C stops everything.
+# one (make clone-repos) runs its own `make dev`; output is labelled per
+# service and Ctrl-C stops everything.
 #
-#   make native-setup   run `make setup` in every app repo (once)
-#   make native         run the stack
-#   make native only="server backend"   run some services (cms isn't in the default)
+#   make setup-native   run `make setup` in every app repo (once)
+#   make dev-native     run the stack
+#   make dev-native only="server backend"   run some services (cms isn't in the default)
 #
 # Needs MongoDB and Redis. If they already run on 27017 and 6379 they're used
 # as they are; otherwise this starts them, keeping their data in .native/.
@@ -51,9 +51,9 @@ for s in $services; do
   service_info "$s" >/dev/null || { problem "$s: not a service (backend, ai-api, server, client, cms)"; continue; }
   dir="$root/$(folder_of "$s")"
   if [ ! -f "$dir/Makefile" ]; then
-    problem "$s: no $dir with a Makefile. Run: make repos"
+    problem "$s: no $dir with a Makefile. Run: make clone-repos"
   elif [ "$mode" = run ] && [ ! -f "$dir/.env" ]; then
-    problem "$s: not set up yet. Run: make native-setup"
+    problem "$s: not set up yet. Run: make setup-native"
   else
     echo "  ✓ $s: $dir"
   fi
@@ -69,7 +69,7 @@ if [ "$mode" = setup ]; then
     (cd "$dir" && bash -c "$(make_cmd "$dir" setup)") || { echo "make setup failed in $dir" >&2; exit 1; }
   done
   echo
-  echo "Set up. Fill in each repo's .env where you need real keys, then: make native"
+  echo "Set up. Fill in each repo's .env where you need real keys, then: make dev-native"
   exit 0
 fi
 

@@ -3,7 +3,7 @@
 # into the volumes of this ENV's compose project (dx-<env>). The old volumes and
 # folders are left untouched, so they stay as a fallback.
 #
-#   make import-legacy ENV=production OLD_DIR=/root/DX [OLD_PROJECT=dx]
+#   make import-legacy-data ENV=production OLD_DIR=/root/DX [OLD_PROJECT=dx]
 #
 # OLD_DIR      the old checkout, which holds dx.backend/parsed-data-files and friends
 # OLD_PROJECT  the old compose project name, which prefixes the old volumes
@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 old_dir="${1:-}"
 old_project="${2:-}"
 if [ -z "$old_dir" ] || [ ! -d "$old_dir/dx.backend" ]; then
-  echo "Usage: make import-legacy ENV=<env> OLD_DIR=<old checkout> [OLD_PROJECT=<old project name>]" >&2
+  echo "Usage: make import-legacy-data ENV=<env> OLD_DIR=<old checkout> [OLD_PROJECT=<old project name>]" >&2
   exit 1
 fi
 old_dir="$(cd "$old_dir" && pwd)"
@@ -77,4 +77,4 @@ copy "$old_dir/dx.backend/staging" staging_files
 copy "$old_dir/dx.backend/logging" backend_logs
 copy "$old_dir/dx.server/logging" server_logs
 
-echo "Done. Start the environment with: make up ENV=$ENV ENV_DIR=<env dir>"
+echo "Done. Start the environment with: make start ENV=$ENV ENV_DIR=<env dir>"

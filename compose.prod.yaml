@@ -1,4 +1,4 @@
-# Servers only (test, staging, production): `make up` adds this file, `make dev` doesn't.
+# Servers only (test, staging, production): `make start` adds this file, `make dev` doesn't.
 # Only structural differences that env vars can't express belong here.
 
 x-restart: &restart

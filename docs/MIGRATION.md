@@ -2,13 +2,13 @@
 
 > **Kept for reference only.** In November 2026 the old DX servers were replaced with fresh ones instead of being moved. Their databases had been open to the internet and were wiped. New servers follow the README's [Servers](../README.md#servers) section, start with empty databases, and need none of this.
 
-A one-off per server and environment. The old setup ran from a checkout (`~/DX`, which is `/root/DX` on the servers) with `docker-compose[.<mode>].yml`, built images on the server, and served the client from `/var/www/html/<mode>`. Afterwards the server pulls images and runs `make up`.
+A one-off per server and environment. The old setup ran from a checkout (`~/DX`, which is `/root/DX` on the servers) with `docker-compose[.<mode>].yml`, built images on the server, and served the client from `/var/www/html/<mode>`. Afterwards the server pulls images and runs `make start`.
 
 The old volumes and folders are left untouched, so going back is stopping the new stack and starting the old one.
 
 ## Before you start
 
-- The images for the tags in `versions.<env>.env` exist in GitHub Container Registry ([APP-REPOS.md](APP-REPOS.md)). Until then `make up` can't pull them.
+- The images for the tags in `versions.<env>.env` exist in GitHub Container Registry ([APP-REPOS.md](APP-REPOS.md)). Until then `make start` can't pull them.
 - The server has a self-hosted GitHub runner with the label in the versions file's `RUNNER=` line (`staging` for test and staging, `prod` for production), running as a deploy user in the `docker` group. The deploy workflows run on it.
 - That deploy user is logged in to ghcr.io, because the images are private: create a classic GitHub token with only the `read:packages` scope (GitHub's registry doesn't take fine-grained tokens), then on the server, as the deploy user:
 
@@ -79,7 +79,7 @@ cd /root/DX && docker compose -f docker-compose.staging.yml down    # staging (t
 From a checkout of the infra repo (the runner's, or a clone in `/opt/dx`), as a user that can read the old checkout:
 
 ```bash
-make import-legacy ENV=<env> ENV_DIR=/opt/dx OLD_DIR=/root/DX
+make import-legacy-data ENV=<env> ENV_DIR=/opt/dx OLD_DIR=/root/DX
 ```
 
 It creates the `dx-<env>` volumes, refuses to copy over a database volume that already has data, and copies:
@@ -95,7 +95,7 @@ If the old volumes have another prefix (`docker volume ls | grep mongo`), pass `
 ## 6. Start it, and point nginx at the client container
 
 ```bash
-make up ENV=<env> ENV_DIR=/opt/dx
+make start ENV=<env> ENV_DIR=/opt/dx
 ```
 
 The client is now a container on `CLIENT_PORT` instead of files in `/var/www/html/<mode>`. In `/etc/nginx/sites-available/<mode>-app`, replace the `root` and `try_files` lines with:
@@ -116,7 +116,7 @@ From here on the workflows do this: merges to `main` deploy the environments who
 Run steps 2 to 6 once per environment, `ENV=test` and `ENV=staging`, on the same server:
 
 - Two env files, `/opt/dx/.env.test` and `/opt/dx/.env.staging`, with their own ports (test 8202/4202/4006/5002, staging 8201/4201/4005/5001) and `BACKEND_MEMORY_LIMIT`. They share `/opt/dx/secrets`.
-- `make import-legacy` picks each environment's old volumes (`dx_dx_mongo_data_test`, `dx_dx_mongo_data_staging`) and only checks that environment's old containers are stopped, so you can move one environment at a time.
+- `make import-legacy-data` picks each environment's old volumes (`dx_dx_mongo_data_test`, `dx_dx_mongo_data_staging`) and only checks that environment's old containers are stopped, so you can move one environment at a time.
 - Both deploy on the server's staging runner: `versions.test.env` says `RUNNER=staging`.
 - **The CMS stays as it is.** The existing Strapi and its Postgres keep running from their own compose, outside infra.dx. Keep `COMPOSE_PROFILES` empty in both env files, and set `VITE_CMS_API` and `VITE_CMS_TOKEN` to the values the old env files used, so the client keeps reading the existing CMS. Its port (1337) doesn't clash with anything infra.dx publishes.
 
@@ -126,12 +126,12 @@ Each runs as its own compose project, so deploying or stopping one leaves the ot
 
 - The old containers' volumes (`dx_dx_*`) and `/root/DX`, and the old monitoring stack once the central one is running.
 - The old repo branches (`develop`, `staging`): the infra repo runs from `main` only.
-- `/var/www/html/<mode>` and the old cron entries (`crontab -l`; snapshots now run `make backup`).
+- `/var/www/html/<mode>` and the old cron entries (`crontab -l`; snapshots now run `make backup-db`).
 
 ## Going back
 
 ```bash
-make down ENV=<env> ENV_DIR=/opt/dx
+make stop ENV=<env> ENV_DIR=/opt/dx
 cd /root/DX && docker compose -f docker-compose.yml up -d    # or the staging/test file
 ```
 

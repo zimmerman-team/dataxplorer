@@ -32,7 +32,7 @@ git clone https://github.com/zimmerman-team/dataxplorer.git infra.dx
 ```
 
 ```bash
-cd infra.dx && make repos
+cd infra.dx && make clone-repos
 ```
 
 You end up with:
@@ -49,7 +49,7 @@ Central-DX/                  any name, not a git repo
 ```
 
 - **Keep the folder names.** `make dev` builds each image from `../dx.server` and so on, and the client links `../rawgraphs-charts`. If you already have a clone somewhere else, move it in.
-- **`make repos` only clones what's missing**, each repo on the branch staging follows (`versions.staging.env`). It never touches a folder that's already there, so it's safe to run again when a repo is added to `repos.txt`. After that, switch branches inside each repo as usual.
+- **`make clone-repos` only clones what's missing**, each repo on the branch staging follows (`versions.staging.env`). It never touches a folder that's already there, so it's safe to run again when a repo is added to `repos.txt`. After that, switch branches inside each repo as usual.
 
 ### 2. Run the stack, in Docker or without it
 
@@ -59,7 +59,7 @@ Central-DX/                  any name, not a git repo
 make dev
 ```
 
-That builds every app image from your checkouts and starts the whole stack; no registry or GitHub token is involved. The first build takes a few minutes; after that Docker reuses what hasn't changed, and each `make dev` rebuilds only what you changed. The first run also creates `.env.development` from `.env.example`. Load the sample data with `make seed`.
+That builds every app image from your checkouts and starts the whole stack; no registry or GitHub token is involved. The first build takes a few minutes; after that Docker reuses what hasn't changed, and each `make dev` rebuilds only what you changed. The first run also creates `.env.development` from `.env.example`. Load the sample data with `make seed-db`.
 
 **With the CMS.** It's off by default. To run it too:
 
@@ -67,7 +67,7 @@ That builds every app image from your checkouts and starts the whole stack; no r
 2. Open http://localhost:1337/admin (`CMS_PORT`) and create the first admin user. It starts empty: content isn't copied from the live CMS.
 3. To let the client read it, create an API token in Strapi (Settings > API Tokens) and set `VITE_CMS_API=http://localhost:1337/api` and `VITE_CMS_TOKEN=<the token>` in `.env.development`, then `make dev` again.
 
-In Docker the CMS runs in production mode, so its content-type builder is off. To change content types, run `make dev` in `../CMS-DX` instead (no Docker, SQLite). To switch the CMS off again, run `make down` while `cms` is still in `COMPOSE_PROFILES`, then remove it and `make dev`.
+In Docker the CMS runs in production mode, so its content-type builder is off. To change content types, run `make dev` in `../CMS-DX` instead (no Docker, SQLite). To switch the CMS off again, run `make stop` while `cms` is still in `COMPOSE_PROFILES`, then remove it and `make dev`.
 
 **Without Docker.** Every app repo runs on your machine instead. Install once:
 
@@ -77,19 +77,19 @@ In Docker the CMS runs in production mode, so its content-type builder is off. T
 | Python 3.11, through [uv](https://docs.astral.sh/uv/) | `brew install uv` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | MongoDB 8.0 | `brew tap mongodb/brew && brew install mongodb-community@8.0` | `mongodb-org` from [MongoDB's apt repository](https://www.mongodb.com/docs/manual/administration/install-on-linux/) |
 | Redis | `brew install redis` | `sudo apt install redis-server` |
-| Mongo tools, for `make seed` and backups | `brew install mongosh mongodb/brew/mongodb-database-tools` | `sudo apt install mongodb-mongosh mongodb-database-tools` (MongoDB's apt repository) |
+| Mongo tools, for `make seed-db` and backups | `brew install mongosh mongodb/brew/mongodb-database-tools` | `sudo apt install mongodb-mongosh mongodb-database-tools` (MongoDB's apt repository) |
 
-Each repo's `.nvmrc` says which Node it needs (server and client 22, CMS 18) and `make native` switches for you. uv downloads Python 3.11 itself if you don't have it. If MongoDB and Redis already run (as Linux system services usually do after `apt install`), they're used; otherwise `make native` starts them, with their data in `.native/`.
+Each repo's `.nvmrc` says which Node it needs (server and client 22, CMS 18) and `make dev-native` switches for you. uv downloads Python 3.11 itself if you don't have it. If MongoDB and Redis already run (as Linux system services usually do after `apt install`), they're used; otherwise `make dev-native` starts them, with their data in `.native/`.
 
 ```bash
-make native-setup
+make setup-native
 ```
 
 ```bash
-make native
+make dev-native
 ```
 
-`make native-setup` runs `make setup` in each app repo once (dependencies, and a `.env` from its `.env.example` with values that work in this folder layout). `make native` then runs the backend, AI API, server and client together, each labelled in the output; Ctrl-C stops them all. Use `only="server backend"` to run some of them, and add `cms` to run the CMS too. The client is on http://localhost:3000, the server on 4200, the backend on 4004, the AI API on 5000. Load the sample data with `make seed NATIVE=1`.
+`make setup-native` runs `make setup` in each app repo once (dependencies, and a `.env` from its `.env.example` with values that work in this folder layout). `make dev-native` then runs the backend, AI API, server and client together, each labelled in the output; Ctrl-C stops them all. Use `only="server backend"` to run some of them, and add `cms` to run the CMS too. The client is on http://localhost:3000, the server on 4200, the backend on 4004, the AI API on 5000. Load the sample data with `make seed-db NATIVE=1`.
 
 ### 3. Work on a service
 
@@ -129,7 +129,7 @@ Branch names live only in the versions files. When the app repos change branches
   2. On its server: an env file at `/opt/dx/.env.<name>` (see `.env.example`) with ports no other environment on that server uses, and `RUNNER=` in the new versions file set to the label of the self-hosted runner on that server.
   3. Merge the new versions file. It deploys, and from then on follows its branches.
 
-  To remove the environment, run `make down ENV=<name> ENV_DIR=/opt/dx` on the server and delete its versions file.
+  To remove the environment, run `make stop ENV=<name> ENV_DIR=/opt/dx` on the server and delete its versions file.
 
 ## Commands
 
@@ -138,18 +138,18 @@ Every command takes `ENV=<environment>` (default `development`). `make help` lis
 | Command | What it does |
 |---|---|
 | `make dev` | Build every app image from your checkouts and start the stack in Docker |
-| `make native-setup`, `make native` | Set up, then run, every service on this machine without Docker |
-| `make repos` | Clone the app repos next to this one, on the branches the environment follows |
+| `make setup-native`, `make dev-native` | Set up, then run, every service on this machine without Docker |
+| `make clone-repos` | Clone the app repos next to this one, on the branches the environment follows |
 | `make build` | Build every app image from your checkouts, without starting anything |
-| `make up ENV=staging` | Pull and start the services with that environment's settings, and wait until they're healthy |
-| `make down` | Stop the services (data volumes are kept) |
+| `make start ENV=staging` | Pull and start the services with that environment's settings, and wait until they're healthy |
+| `make stop` | Stop the services (data volumes are kept) |
 | `make logs svc=server` | Follow one service's logs |
 | `make shell svc=server` | Open a shell in a running container |
 | `make migrate` | Run the server's database migrations |
-| `make seed` | Load the sample data in `prepopulate-data/` into the database |
-| `make backup` / `make restore snapshot=<name>` | Dump the database to `snapshots/`, or restore a dump |
-| `make script name=patchCharts` | Run a maintenance script from `scripts/` |
-| `make check` | Check the compose files render for every environment |
+| `make seed-db` | Load the sample data in `prepopulate-data/` into the database |
+| `make backup-db` / `make restore-db snapshot=<name>` | Dump the database to `snapshots/`, or restore a dump |
+| `make run-script name=patchCharts` | Run a maintenance script from `scripts/` |
+| `make check-compose` | Check the compose files render for every environment |
 
 ## How environments run
 
@@ -186,7 +186,7 @@ A new server is set up in this order. System steps run as root; everything for D
     ```
 
     From here on, work as `deploy` (`sudo -iu deploy`). Being in the `docker` group is effectively root access, so give the user no other rights.
-4. **Log in to ghcr.io as `deploy`.** The images are private, so use a classic GitHub token that has only the `read:packages` scope. `make up` and the deploy workflow both pull with it:
+4. **Log in to ghcr.io as `deploy`.** The images are private, so use a classic GitHub token that has only the `read:packages` scope. `make start` and the deploy workflow both pull with it:
 
     ```bash
     echo <token> | docker login ghcr.io -u <github user> --password-stdin
@@ -197,18 +197,18 @@ A new server is set up in this order. System steps run as root; everything for D
 6. **Start each environment**, then load the sample data if you want it:
 
     ```bash
-    make up ENV=<env> ENV_DIR=/opt/dx
-    make seed ENV=<env> ENV_DIR=/opt/dx
+    make start ENV=<env> ENV_DIR=/opt/dx
+    make seed-db ENV=<env> ENV_DIR=/opt/dx
     ```
 
 7. **Set up the nightly jobs, as `deploy`:**
-    - `bash scripts/setup/setup_db_snapshots.sh /opt/dx` runs `make backup` for each environment you pick. The snapshots stay on the server, so copy them elsewhere too.
+    - `bash scripts/setup/setup_db_snapshots.sh /opt/dx` runs `make backup-db` for each environment you pick. The snapshots stay on the server, so copy them elsewhere too.
     - `bash scripts/setup/setup_cron.sh` sets up the federated sources index. Give it that environment's `BACKEND_PORT`.
 8. **Set up nginx and HTTPS, as root, once DNS points at the server:** `bash scripts/setup/install_nginx.sh`. Certificates renew through certbot's own systemd timer.
 9. **Deploys.** The deploy workflows run on a self-hosted GitHub runner on the server.
     - The runner runs as `deploy`, with the label in the versions file's `RUNNER=` line: `staging` for test and staging, `prod` for production.
     - Registering a runner needs a repo admin.
-    - Until there is one, deploy by hand: `cd /opt/dx/infra.dx && git pull && make up ENV=<env> ENV_DIR=/opt/dx`.
+    - Until there is one, deploy by hand: `cd /opt/dx/infra.dx && git pull && make start ENV=<env> ENV_DIR=/opt/dx`.
 
 ### Several environments on one server
 

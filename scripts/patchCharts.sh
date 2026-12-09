@@ -1,6 +1,6 @@
 #!/bin/bash
 # Set isMappingValid on charts that don't have it yet.
-# Run it through make: make script name=patchCharts ENV=staging
+# Run it through make: make run-script name=patchCharts ENV=staging
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh

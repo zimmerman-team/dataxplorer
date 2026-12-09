@@ -85,11 +85,11 @@ jobs:
       # token), so there's no login step here: one would also log the server
       # out again when the job ends.
       - name: Deploy
-        run: make up ENV="$TARGET_ENV" ENV_DIR="$ENV_DIR"
+        run: make start ENV="$TARGET_ENV" ENV_DIR="$ENV_DIR"
 
       - name: Show the running services
         if: always()
-        run: make ps ENV="$TARGET_ENV" ENV_DIR="$ENV_DIR"
+        run: make status ENV="$TARGET_ENV" ENV_DIR="$ENV_DIR"
 
       - name: Remove images unused for a week
         run: docker image prune --all --force --filter "until=168h"

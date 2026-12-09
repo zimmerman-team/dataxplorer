@@ -39,7 +39,7 @@ The old DX servers published MongoDB to the internet without a password, and ran
 
 1. Someone pushes to an app repo. Its `image.yaml` workflow builds the image, tags it with the commit SHA, and pushes it to `ghcr.io/zimmerman-team/<image>`.
 2. The workflow then runs the infra repo's `update-tag` workflow. Every environment whose versions file follows that branch gets the new tag, committed to `main`.
-3. The `deploy` workflow runs on the server's self-hosted runner. `make up ENV=<env>` pulls the new tag and restarts what changed.
+3. The `deploy` workflow runs on the server's self-hosted runner. `make start ENV=<env>` pulls the new tag and restarts what changed.
 4. Production follows no branch. To release, open a PR that copies staging's tags into `versions.production.env`.
 
 **Until infra.dx is merged into `main`, and a repo admin has added the runner and `DX_INFRA_TOKEN`**, steps 2 and 3 are manual:
@@ -48,7 +48,7 @@ The old DX servers published MongoDB to the internet without a password, and ran
 2. On the server, as `deploy`:
 
     ```bash
-    cd /opt/dx/infra.dx && git pull && make up ENV=<env> ENV_DIR=/opt/dx
+    cd /opt/dx/infra.dx && git pull && make start ENV=<env> ENV_DIR=/opt/dx
     ```
 
 GitHub only offers the `update-tag` workflow once it's on `main`. After the merge, **Update image tag** in the infra repo's Actions tab does the first step for you, but its deploy job waits for a runner.
@@ -101,7 +101,7 @@ Start from a fresh Ubuntu server. The full DX version, with every prompt explain
 6. **Start each environment.**
 
     ```bash
-    cd /opt/dx/infra.dx && make up ENV=<env> ENV_DIR=/opt/dx
+    cd /opt/dx/infra.dx && make start ENV=<env> ENV_DIR=/opt/dx
     ```
 
 7. **Set up nightly backups, as `deploy`.** They stay on the server, so copy them somewhere else too.
@@ -174,13 +174,13 @@ To find logs, use Grafana's **Explore**. For example, `{compose_project="dx-stag
     | In | Change |
     |---|---|
     | `compose.yaml`, `compose.prod.yaml`, `compose.dev.yaml` | The services, images (`ghcr.io/zimmerman-team/<project>-<service>`), ports, volumes and health checks |
-    | `Makefile` | The project prefix (`dx-$(ENV)`) and the folder list in `checkouts` |
+    | `Makefile` | The project prefix (`dx-$(ENV)`) and the folder list in `check-clones` |
     | `.env.example`, `versions.*.env`, `repos.txt` | The project's settings, services and repos |
     | `update-tag.yaml`, `switch-branch.yaml` | The `service` options |
     | `deploy.yaml`, `scripts/` | `/opt/dx` and `DX_ENV_DIR`. Drop the DX-only scripts (Kaggle, HDX, sample data) |
     | `scripts/setup/nginx_host_machine/` | The sites the project needs |
 
-    `make check` must pass, and the `Check` workflow runs it on every PR.
+    `make check-compose` must pass, and the `Check` workflow runs it on every PR.
 3. **Set up its servers** with the checklist in [Set up a project server](#set-up-a-project-server), using `/opt/<project>` instead of `/opt/dx`.
 4. **Add each server to monitoring** (see [Add a server](#add-a-server)), with its own project name. If an app writes log files instead of logging to stdout (AIDA does), switch it to stdout, or add a file source to the monitoring repo's `agents/config.alloy`.
 
