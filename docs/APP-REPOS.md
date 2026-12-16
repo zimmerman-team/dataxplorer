@@ -8,11 +8,13 @@ The infra repo only pins images; each app repo builds its own. This page lists w
 
 | File | What it's for |
 |---|---|
-| `Makefile` | The standard commands: `make setup` (dependencies and `.env`), `make dev` (run it on this machine), `make build` (the Docker image, as CI builds it), plus `logs`, `migrate`, `charts`, `lint` where they apply |
+| `Makefile` | The standard commands: `make setup` (dependencies and `.env`), `make dev` (run it on this machine), `make build` (the Docker image, as CI builds it), `make audit` (the security check's scan), plus `logs`, `migrate`, `charts`, `lint` where they apply |
 | `.env.example` | Every setting, with values that work on this machine when the repos sit side by side (infra.dx's README shows the layout). In Docker, infra.dx sets them instead |
 | `.nvmrc` or `.python-version` | The Node or Python version (client, server and CMS: Node 22.23, backend: Python 3.11; the AI API ignores `.python-version`, so its Makefile pins 3.11) |
 | `Dockerfile`, `.dockerignore` | The production image. No secrets go into it: `.env`, key files and local data are ignored |
 | `.github/workflows/image.yaml` | On every push: build the image, tag it with the commit SHA, push it to `ghcr.io/zimmerman-team/dx-<service>`, and tell infra.dx (`update-tag`), which deploys it wherever that branch is followed |
+| `.github/workflows/security.yaml` | On every pull request, on pushes to the active branch, and every Monday: fail on a known high or critical vulnerability in the lock files that has a fix, unless `.trivyignore.yaml` lists it ([Security check](#security-check)) |
+| `.trivyignore.yaml` | The known vulnerabilities the security check lets through, each with a reason and an expiry date |
 
 | Repo | Image | `service` input | Active branch (test and staging follow `chore/standardisation` until production moves) |
 |---|---|---|---|
@@ -28,6 +30,29 @@ Tokens:
 - **`DX_INFRA_TOKEN`**, so a pushed image updates the environments that follow its branch. It's a repository secret in each app repo, which only a repo admin can add. It holds a fine-grained token with access to zimmerman-team/dataxplorer only and **Actions: Read and write** (the organisation may have to approve it). Until it's set, the image is still built and pushed (with a warning), and the tag is updated by hand: edit `versions.<env>.env`, or, once infra.dx is on `main`, run **Update image tag** in dataxplorer's Actions tab (service, branch, commit SHA), which write access is enough for.
 
 Production runs exactly the image staging tested when its PR copies staging's tag.
+
+## Security check
+
+`security.yaml` runs [Trivy](https://trivy.dev) over the repo's lock files (`yarn.lock`, `requirements.txt`). It fails on a high or critical vulnerability that has a fixed version, unless `.trivyignore.yaml` lists that advisory for that exact package version and the entry hasn't expired. `make audit` runs the same scan on your machine, with `trivy` if it's installed and Trivy's Docker image otherwise.
+
+- **What it sees.** Only what the lock files list. In the Node repos, Trivy leaves out `devDependencies`. In the Python repos it reads only `==` pins in `requirements.txt`, so that file lists every package, dependencies included: dx.backend's `make lock` writes it that way, and the AI API's is a full list too. It doesn't scan the Docker images, so not their OS packages or the rawgraphs-charts the client and server build in. dx.server's scan skips `rawgraphs-charts/`, which `make charts` builds there.
+- **When it fails.** On a pull request that adds a vulnerable package or version. On a new advisory or a new fix for a package that's already in the lock file: that fails every pull request until it's dealt with, and the Monday run shows it first. And when an entry passes its `expired_at`.
+- **What to do.** Upgrade the package. If it can't be upgraded yet, add an entry for that advisory and package version, with a statement that says why and an expiry date at most three months out. Delete entries once their upgrade has landed.
+- **The lists** were written on 2026-12-16 and expire on 2027-03-16. They came from `scripts/trivy-baseline.sh <app repo> > <app repo>/.trivyignore.yaml` (with the repo's extra `make audit` flags, if any), which is also how a new repo starts. Trivy also checks a Node project itself as a package: the CMS's `package.json` is named `strapi` 0.1.0, after the Strapi starter, so it gets the old `strapi` npm package's advisories. Those 5 entries say so and have no expiry date.
+- **Pinned versions.** trivy-action v0.36.0 by commit SHA, never a tag: in March 2026 its tags were pointed at code that stole CI secrets. Trivy 0.77.0 in the workflow, and the same version's image by digest in each Makefile. Update them together.
+- **The Monday run** only runs from the default branch, which is `main` in all five repos, so in the client and server it starts once `develop` reaches `main`. GitHub sends scheduled-run failures to whoever last changed the `cron` line.
+
+| Repo | Listed on 2026-12-16 (advisories) |
+|---|---|
+| dataxplorer.client | 120: 9 critical, 111 high |
+| dataxplorer.server | 62: 5 critical, 57 high |
+| dx.backend | 12 high |
+| general-ai-api | 57: 7 critical, 50 high |
+| cms.dataxplorer | 96: 6 critical, 90 high, plus 5 undated ones for the CMS itself |
+
+Still to do, by a repo admin:
+- Make the `Trivy` check required on each repo's active branch.
+- Turn on Dependabot alerts in dataxplorer.client.
 
 ## Per repo
 
@@ -77,6 +102,7 @@ Still to do:
 Done:
 - Makefile, `.env.example` pointing at `../dx.backend/parsed-data-files/`, image workflow. Its `docker-compose.yml` now sets the container path itself.
 - Its `/health-check/` sits behind the API key, so compose's health check sends `AIAPI_API_KEY`.
+- `requirements.txt` pins every package with `==`, dependencies included (tqdm was a range, and setuptools, which nodeenv needs, wasn't listed), so the security check sees all of them.
 
 Note: dx.server calls it on port 5000, which macOS's AirPlay Receiver can hold.
 

@@ -100,6 +100,7 @@ Every app repo has the same Makefile commands, so you can run any one of them on
 | `make setup` | Install dependencies, create `.env` from `.env.example` |
 | `make dev` | Run the service on this machine, reloading on changes |
 | `make build` | Build its Docker image, as CI does |
+| `make audit` | Check its lock files for known high and critical vulnerabilities, as the Security workflow does ([docs/APP-REPOS.md](docs/APP-REPOS.md#security-check)) |
 | `make logs`, `make migrate`, `make charts`, `make lint` | Where they apply |
 
 To mix the two, run one service with `make dev` in its repo and the rest in Docker: in `compose.override.yaml` (copy `compose.override.example.yaml`), switch that service's container off and publish Mongo and Redis, then put the database credentials from `.env.development` into the service's `.env`. The same file adds hot reloading inside Docker, by mounting your source into the container.

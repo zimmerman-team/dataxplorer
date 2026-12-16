@@ -168,6 +168,7 @@ To find logs, use Grafana's **Explore**. For example, `{compose_project="dx-stag
     - **`Makefile`**: at least `setup`, `dev` and `build`.
     - **`.env.example`**: every setting, with values that work locally.
     - **`.github/workflows/image.yaml`**: change `IMAGE`, `SERVICE`, the infra repo it calls (`-R`) and the token's name.
+    - **`.github/workflows/security.yaml`** and the Makefile's `audit` target: change the branch under `push`. Write the repo's `.trivyignore.yaml` with `scripts/trivy-baseline.sh <app repo>` ([APP-REPOS.md](APP-REPOS.md#security-check)).
     - **The token**: a repo admin adds `<PROJECT>_INFRA_TOKEN` as a secret. It's a fine-grained token with access to the infra repo only, and **Actions: Read and write**.
 2. **Create the infra repo** by copying infra.dx, then change:
 
